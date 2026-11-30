@@ -234,8 +234,8 @@ func (d *awsPermissionGroupsDataSource) Read(ctx context.Context, req datasource
 		stmtSet := make(map[stmtKey]struct{})
 		for _, stmt := range pg.PermissionStatements {
 			for _, act := range stmt.Actions {
-				// RSC currently leaves usecase empty for AWS actions; emit
-				// the action once with use_case = "" so it is still surfaced.
+				// If RSC returns no use cases, still emit the action once
+				// with use_case = "".
 				if len(act.UseCases) == 0 {
 					stmtSet[stmtKey{name: act.Action}] = struct{}{}
 					continue

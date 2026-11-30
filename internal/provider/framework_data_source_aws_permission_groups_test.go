@@ -71,8 +71,8 @@ func TestAccAwsPermissionGroupsDataSource(t *testing.T) {
 				// group; assert its shape (name, non-null version, and at
 				// least one statement) without pinning the version or specific
 				// actions, which the RSC catalog evolves over time. The
-				// statement's use_case is "" because RSC does not populate
-				// usecase for AWS actions yet.
+				// use_case can be empty or populated depending on RSC's
+				// AWS permissions transparency flag.
 				statecheck.ExpectKnownValue("data.polaris_aws_permission_groups.cnp", tfjsonpath.New(keyPermissionGroups),
 					knownvalue.SetPartial([]knownvalue.Check{
 						knownvalue.ObjectPartial(map[string]knownvalue.Check{
@@ -81,7 +81,7 @@ func TestAccAwsPermissionGroupsDataSource(t *testing.T) {
 							keyStatements: knownvalue.SetPartial([]knownvalue.Check{
 								knownvalue.ObjectExact(map[string]knownvalue.Check{
 									keyName:    knownvalue.NotNull(),
-									keyUseCase: knownvalue.StringExact(""),
+									keyUseCase: knownvalue.NotNull(),
 								}),
 							}),
 						}),
