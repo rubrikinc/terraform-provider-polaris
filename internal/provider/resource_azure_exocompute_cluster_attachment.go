@@ -38,16 +38,20 @@ the cluster for Exocompute operations.
 
 The cluster name must be specified as ´<resource-group>/<cluster-name>´, e.g.
 ´my-resource-group/my-cluster´.
+
+~> **Deprecated:** RSC no longer supports customer-managed Azure Exocompute.
+   Do not use this resource in new configurations.
 `
 
 func resourceAzureExocomputeClusterAttachment() *schema.Resource {
 	return &schema.Resource{
-		CreateContext: azureCreateAwsExocomputeClusterAttachment,
-		ReadContext:   azureReadAwsExocomputeClusterAttachment,
-		UpdateContext: azureUpdateAwsExocomputeClusterAttachment,
-		DeleteContext: azureDeleteAwsExocomputeClusterAttachment,
+		CreateContext: azureCreateExocomputeClusterAttachment,
+		ReadContext:   azureReadExocomputeClusterAttachment,
+		UpdateContext: azureUpdateExocomputeClusterAttachment,
+		DeleteContext: azureDeleteExocomputeClusterAttachment,
 
-		Description: description(azureExocomputeClusterAttachmentDescription),
+		Description:        description(azureExocomputeClusterAttachmentDescription),
+		DeprecationMessage: "RSC no longer supports customer-managed Azure Exocompute.",
 		Schema: map[string]*schema.Schema{
 			keyID: {
 				Type:        schema.TypeString,
@@ -70,24 +74,24 @@ func resourceAzureExocomputeClusterAttachment() *schema.Resource {
 				ValidateFunc: validation.IsUUID,
 			},
 			keyManifest: {
-				Type:     schema.TypeString,
-				Computed: true,
+				Type:      schema.TypeString,
+				Computed:  true,
+				Sensitive: true,
 				Description: "Kubernetes manifest which can be passed to `kubectl apply` to create a connection " +
-					"between the cluster and RSC. See `" + keyConnectionCommand + "` for an alternative connection " +
-					"method.",
+					"between the cluster and RSC. Contains the connection token.",
 			},
 			keyTokenRefresh: {
 				Type:     schema.TypeInt,
 				Optional: true,
-				Description: "To force a refresh of the authentication token, part of the connection command and " +
-					"manifest, increase the value of this field. The token is valid for 24 hours.",
+				Description: "To force a refresh of the authentication token in the manifest, increase the value " +
+					"of this field. The token is valid for 24 hours.",
 			},
 		},
 	}
 }
 
-func azureCreateAwsExocomputeClusterAttachment(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-	tflog.Trace(ctx, "azureCreateAwsExocomputeClusterAttachment")
+func azureCreateExocomputeClusterAttachment(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+	tflog.Trace(ctx, "azureCreateExocomputeClusterAttachment")
 
 	client, err := m.(*client).polaris()
 	if err != nil {
@@ -112,8 +116,8 @@ func azureCreateAwsExocomputeClusterAttachment(ctx context.Context, d *schema.Re
 	return nil
 }
 
-func azureReadAwsExocomputeClusterAttachment(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-	tflog.Trace(ctx, "azureReadAwsExocomputeClusterAttachment")
+func azureReadExocomputeClusterAttachment(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+	tflog.Trace(ctx, "azureReadExocomputeClusterAttachment")
 
 	client, err := m.(*client).polaris()
 	if err != nil {
@@ -138,18 +142,18 @@ func azureReadAwsExocomputeClusterAttachment(ctx context.Context, d *schema.Reso
 	return nil
 }
 
-func azureUpdateAwsExocomputeClusterAttachment(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-	tflog.Trace(ctx, "azureUpdateAwsExocomputeClusterAttachment")
+func azureUpdateExocomputeClusterAttachment(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+	tflog.Trace(ctx, "azureUpdateExocomputeClusterAttachment")
 
 	if d.HasChange(keyTokenRefresh) {
-		return awsCreateAwsExocomputeClusterAttachment(ctx, d, m)
+		return azureCreateExocomputeClusterAttachment(ctx, d, m)
 	}
 
 	return nil
 }
 
-func azureDeleteAwsExocomputeClusterAttachment(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-	tflog.Trace(ctx, "azureDeleteAwsExocomputeClusterAttachment")
+func azureDeleteExocomputeClusterAttachment(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+	tflog.Trace(ctx, "azureDeleteExocomputeClusterAttachment")
 
 	client, err := m.(*client).polaris()
 	if err != nil {

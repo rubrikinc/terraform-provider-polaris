@@ -38,9 +38,9 @@ The ´polaris_gcp_service_account´ resource adds the GCP service account to RSC
 as the default service account. The default service account will be used by RSC
 to authenticate to the GCP for projects added to RSC without a service account.
 
-~> **Note:** Changing the name of the default service account can take a
-   considerable time to propagate through the system. Use the ´ignore_changes´
-   field of the ´lifecycle´ block if it becomes an issue.
+~> **Note:** RSC uses the client email in the service account key as the
+   default service account name. The ´name´ field is not sent to RSC. Omit it
+   or set it to the client email to avoid a recurring Terraform diff.
 
 ~> **Note:** Destroying the ´polaris_gcp_service_account´ resource only updates
    the local state, it does not remove the service account from RSC. However,
@@ -63,7 +63,7 @@ func resourceGcpServiceAccount() *schema.Resource {
 			keyID: {
 				Type:        schema.TypeString,
 				Computed:    true,
-				Description: "SHA-256 hash of the  service account name.",
+				Description: "SHA-256 hash of the configured `name` at creation, or of a generated name if `name` was omitted.",
 			},
 			keyCredentials: {
 				Type:      schema.TypeString,
@@ -77,7 +77,7 @@ func resourceGcpServiceAccount() *schema.Resource {
 				Type:         schema.TypeString,
 				Optional:     true,
 				Computed:     true,
-				Description:  "Service account name in RSC. Defaults to `service-account-<timestamp>`.",
+				Description:  "Service account name. RSC uses the client email in the service account key regardless of this setting.",
 				ValidateFunc: validation.StringIsNotWhiteSpace,
 			},
 			keyPermissionsHash: {

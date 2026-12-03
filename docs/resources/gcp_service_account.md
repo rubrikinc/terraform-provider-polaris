@@ -6,9 +6,9 @@ description: |-
   The polaris_gcp_service_account resource adds the GCP service account to RSC
   as the default service account. The default service account will be used by RSC
   to authenticate to the GCP for projects added to RSC without a service account.
-  ~> Note: Changing the name of the default service account can take a
-  considerable time to propagate through the system. Use the ignore_changes
-  field of the lifecycle block if it becomes an issue.
+  ~> Note: RSC uses the client email in the service account key as the
+  default service account name. The name field is not sent to RSC. Omit it
+  or set it to the client email to avoid a recurring Terraform diff.
   ~> Note: Destroying the polaris_gcp_service_account resource only updates
   the local state, it does not remove the service account from RSC. However,
   it's possible to overwrite the RSC global service account with new service
@@ -23,9 +23,9 @@ The `polaris_gcp_service_account` resource adds the GCP service account to RSC
 as the default service account. The default service account will be used by RSC
 to authenticate to the GCP for projects added to RSC without a service account.
 
-~> **Note:** Changing the name of the default service account can take a
-   considerable time to propagate through the system. Use the `ignore_changes`
-   field of the `lifecycle` block if it becomes an issue.
+~> **Note:** RSC uses the client email in the service account key as the
+   default service account name. The `name` field is not sent to RSC. Omit it
+   or set it to the client email to avoid a recurring Terraform diff.
 
 ~> **Note:** Destroying the `polaris_gcp_service_account` resource only updates
    the local state, it does not remove the service account from RSC. However,
@@ -52,9 +52,9 @@ resource "polaris_gcp_service_account" "default" {
 
 ### Optional
 
-- `name` (String) Service account name in RSC. Defaults to `service-account-<timestamp>`.
+- `name` (String) Service account name. RSC uses the client email in the service account key regardless of this setting.
 - `permissions_hash` (String, Deprecated) Signals that the permissions has been updated. **Deprecated:** use the `permissions` field of the `feature` block of the `polaris_gcp_project` resource instead.
 
 ### Read-Only
 
-- `id` (String) SHA-256 hash of the  service account name.
+- `id` (String) SHA-256 hash of the configured `name` at creation, or of a generated name if `name` was omitted.

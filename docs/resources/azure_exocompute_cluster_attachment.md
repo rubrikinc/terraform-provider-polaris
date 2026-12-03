@@ -8,6 +8,8 @@ description: |-
   the cluster for Exocompute operations.
   The cluster name must be specified as <resource-group>/<cluster-name>, e.g.
   my-resource-group/my-cluster.
+  ~> Deprecated: RSC no longer supports customer-managed Azure Exocompute.
+  Do not use this resource in new configurations.
 ---
 
 # polaris_azure_exocompute_cluster_attachment (Resource)
@@ -18,6 +20,9 @@ the cluster for Exocompute operations.
 
 The cluster name must be specified as `<resource-group>/<cluster-name>`, e.g.
 `my-resource-group/my-cluster`.
+
+~> **Deprecated:** RSC no longer supports customer-managed Azure Exocompute.
+   Do not use this resource in new configurations.
 
 ## Example Usage
 
@@ -38,9 +43,9 @@ resource "polaris_azure_exocompute_cluster_attachment" "cluster" {
 
 ### Optional
 
-- `token_refresh` (Number) To force a refresh of the authentication token, part of the connection command and manifest, increase the value of this field. The token is valid for 24 hours.
+- `token_refresh` (Number) To force a refresh of the authentication token in the manifest, increase the value of this field. The token is valid for 24 hours.
 
 ### Read-Only
 
 - `id` (String) RSC cluster ID (UUID).
-- `manifest` (String) Kubernetes manifest which can be passed to `kubectl apply` to create a connection between the cluster and RSC. See `connection_command` for an alternative connection method.
+- `manifest` (String, Sensitive) Kubernetes manifest which can be passed to `kubectl apply` to create a connection between the cluster and RSC. Contains the connection token.

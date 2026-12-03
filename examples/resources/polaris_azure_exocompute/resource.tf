@@ -2,15 +2,7 @@ data "polaris_azure_subscription" "host" {
   name = "host-subscription"
 }
 
-# RSC managed Exocompute.
-resource "polaris_azure_exocompute" "host" {
-  cloud_account_id         = data.polaris_azure_subscription.host.id
-  pod_overlay_network_cidr = "10.244.0.0/16"
-  region                   = "eastus2"
-  subnet                   = "/subscriptions/65774f88-da6a-11eb-bc8f-e798f8b54eba/.../virtualNetworks/test/subnets/default"
-}
-
-# RSC managed Exocompute with optional configuration.
+# RSC-managed Exocompute with optional configuration.
 resource "polaris_azure_exocompute" "host" {
   cloud_account_id         = data.polaris_azure_subscription.host.id
   pod_overlay_network_cidr = "10.244.0.0/16"
@@ -35,18 +27,6 @@ resource "polaris_azure_exocompute" "host" {
     user_defined_routing                = true
   }
 }
-
-# Customer managed Exocompute.
-resource "polaris_azure_exocompute" "host" {
-  cloud_account_id = data.polaris_azure_subscription.host.id
-  region           = "eastus2"
-}
-
-resource "polaris_azure_exocompute_cluster_attachment" "cluster" {
-  cluster_name  = "my-aks-cluster"
-  exocompute_id = polaris_azure_exocompute.host.id
-}
-
 
 data "polaris_azure_subscription" "application" {
   name = "application-subscription"
