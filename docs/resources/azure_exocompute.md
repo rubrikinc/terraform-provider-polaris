@@ -6,42 +6,18 @@ description: |-
 The `polaris_azure_exocompute` resource creates an RSC Exocompute configuration
 for Azure workloads.
 
-There are 3 types of Exocompute configurations:
- 1. *RSC Managed Host* - When a host configuration is created, RSC will
-    automatically deploy the necessary resources in the specified Azure region
-    to run the Exocompute service. A host configuration can be used by both the
-    host cloud account and application cloud accounts mapped to the host
-    account.
- 2. *Customer Managed Host* - When a customer managed host configuration is
-    created, RSC will not deploy any resources. Instead it will use the Azure
-    AKS cluster attached by the customer, using the
-    `polaris_azure_exocompute_cluster_attachment` resource, for all operations.
- 3. *Application* - An application configuration is created by mapping the
-    application cloud account to a host cloud account. The application cloud
-    account will leverage the Exocompute resources deployed for the host
-    configuration.
+~> **Deprecated:** RSC no longer supports customer-managed Azure Exocompute. Use an RSC-managed host or an application configuration instead.
 
-Item 1 and 2 above requires that the Azure subscription has been onboarded with
-the `exocompute` feature.
+Supported configurations:
+ 1. *RSC-managed host* - Use `cloud_account_id`, `region`, `subnet` and
+    `pod_overlay_network_cidr`. The host subscription must be onboarded with
+    the `EXOCOMPUTE` feature. RSC deploys the resources needed to run Exocompute.
+ 2. *Application* - Use `cloud_account_id` and `host_cloud_account_id` to map
+    the application account to an existing host. The application uses the
+    host's Exocompute resources (shared Exocompute).
 
-Since there are 3 types of Exocompute configurations, there are 3 ways to create
-a `polaris_azure_exocompute` resource:
- 1. Using the `cloud_account_id`, `region`, `subnet` and
-   `pod_overlay_network_cidr` fields creates an RSC managed host configuration.
- 2. Using the `cloud_account_id` and `region` fields creates a customer managed
-    host configuration. Note, the `polaris_azure_exocompute_cluster_attachment`
-    resource must be used to attach an Azure AKS cluster to the Exocompute
-    configuration.
- 3. Using the `cloud_account_id` and `host_cloud_account_id` fields creates an
-    application configuration.
-
-~> **Note:** A host configuration can be created without specifying the
-   `pod_overlay_network_cidr` field, this is discouraged and should only be done
-   for backwards compatibility reasons.
-
--> **Note:** Customer managed Exocompute is sometimes referred to as Bring Your
-   Own Kubernetes (BYOK). Using both host and application Exocompute
-   configurations is sometimes referred to as shared Exocompute.
+~> **Note:** Omitting `pod_overlay_network_cidr` from an RSC-managed host is
+   supported for backwards compatibility but is discouraged.
 
 ---
 
@@ -51,42 +27,18 @@ a `polaris_azure_exocompute` resource:
 The `polaris_azure_exocompute` resource creates an RSC Exocompute configuration
 for Azure workloads.
 
-There are 3 types of Exocompute configurations:
- 1. *RSC Managed Host* - When a host configuration is created, RSC will
-    automatically deploy the necessary resources in the specified Azure region
-    to run the Exocompute service. A host configuration can be used by both the
-    host cloud account and application cloud accounts mapped to the host
-    account.
- 2. *Customer Managed Host* - When a customer managed host configuration is
-    created, RSC will not deploy any resources. Instead it will use the Azure
-    AKS cluster attached by the customer, using the
-    `polaris_azure_exocompute_cluster_attachment` resource, for all operations.
- 3. *Application* - An application configuration is created by mapping the
-    application cloud account to a host cloud account. The application cloud
-    account will leverage the Exocompute resources deployed for the host
-    configuration.
+~> **Deprecated:** RSC no longer supports customer-managed Azure Exocompute. Use an RSC-managed host or an application configuration instead.
 
-Item 1 and 2 above requires that the Azure subscription has been onboarded with
-the `exocompute` feature.
+Supported configurations:
+ 1. *RSC-managed host* - Use `cloud_account_id`, `region`, `subnet` and
+    `pod_overlay_network_cidr`. The host subscription must be onboarded with
+    the `EXOCOMPUTE` feature. RSC deploys the resources needed to run Exocompute.
+ 2. *Application* - Use `cloud_account_id` and `host_cloud_account_id` to map
+    the application account to an existing host. The application uses the
+    host's Exocompute resources (shared Exocompute).
 
-Since there are 3 types of Exocompute configurations, there are 3 ways to create
-a `polaris_azure_exocompute` resource:
- 1. Using the `cloud_account_id`, `region`, `subnet` and
-   `pod_overlay_network_cidr` fields creates an RSC managed host configuration.
- 2. Using the `cloud_account_id` and `region` fields creates a customer managed
-    host configuration. Note, the `polaris_azure_exocompute_cluster_attachment`
-    resource must be used to attach an Azure AKS cluster to the Exocompute
-    configuration.
- 3. Using the `cloud_account_id` and `host_cloud_account_id` fields creates an
-    application configuration.
-
-~> **Note:** A host configuration can be created without specifying the
-   `pod_overlay_network_cidr` field, this is discouraged and should only be done
-   for backwards compatibility reasons.
-
--> **Note:** Customer managed Exocompute is sometimes referred to as Bring Your
-   Own Kubernetes (BYOK). Using both host and application Exocompute
-   configurations is sometimes referred to as shared Exocompute.
+~> **Note:** Omitting `pod_overlay_network_cidr` from an RSC-managed host is
+   supported for backwards compatibility but is discouraged.
 
 
 
@@ -130,18 +82,6 @@ resource "polaris_azure_exocompute" "host" {
     user_defined_routing                = true
   }
 }
-
-# Customer managed Exocompute.
-resource "polaris_azure_exocompute" "host" {
-  cloud_account_id = data.polaris_azure_subscription.host.id
-  region           = "eastus2"
-}
-
-resource "polaris_azure_exocompute_cluster_attachment" "cluster" {
-  cluster_name  = "my-aks-cluster"
-  exocompute_id = polaris_azure_exocompute.host.id
-}
-
 
 data "polaris_azure_subscription" "application" {
   name = "application-subscription"

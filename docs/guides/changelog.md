@@ -5,6 +5,10 @@ page_title: "Changelog"
 # Changelog
 
 ## v1.13.0
+* **Breaking Change:** `manifest` in `polaris_azure_exocompute_cluster_attachment` is now sensitive. Mark outputs that
+  expose it with `sensitive = true`. See the [v1.13.0 upgrade guide](upgrade_guide_v1.13.0.md).
+* **Deprecated:** Customer-managed Azure Exocompute and `polaris_azure_exocompute_cluster_attachment`. RSC no longer
+  supports that configuration. See the [v1.13.0 upgrade guide](upgrade_guide_v1.13.0.md).
 * Add support for AWS accounts using multiple roles in the `polaris_aws_cnp_artifacts` and `polaris_aws_cnp_permissions`
   data sources, using the new `native_id` field. Given the AWS account ID, the data sources return the roles and
   policies matching the account's trust policies, or the role mode RSC uses for new accounts if it has not been
@@ -12,6 +16,15 @@ page_title: "Changelog"
   See the [v1.13.0 upgrade guide](upgrade_guide_v1.13.0.md). [[docs](../data-sources/aws_cnp_artifacts.md)]
 * Add support for the `ARCHIVE` and `COLD` storage tiers in the `storage_tier` field of the
   `polaris_azure_archival_location` resource. [[docs](../resources/azure_archival_location.md)]
+* Update the bundled Rubrik Polaris Go SDK to [v1.13.0](https://github.com/rubrikinc/rubrik-polaris-sdk-for-go/releases/tag/v1.13.0).
+* Fix a bug in `polaris_azure_exocompute_cluster_attachment` where changing `token_refresh` called the AWS API instead
+  of the Azure API.
+* Fix a bug in `polaris_gcp_project` where removing `credentials` caused the provider to send an empty service account
+  key. Removing the field now leaves the existing key in RSC unchanged.
+* Fix a bug in the `polaris_gcp_project` schema version 1 state upgrader where it read Exocompute status instead of
+  Cloud Native Protection status and failed for a project without Exocompute.
+* Correct the `polaris_gcp_service_account` docs: since v1.10.0, RSC has used the client email in the key as the default
+  service account name, not the configured `name`. [[docs](../resources/gcp_service_account.md)]
 
 ## v1.12.2
 * Fix a bug in `polaris_aws_cloud_cluster` where setting the `cloud_account_id` field in the state failed after the cloud

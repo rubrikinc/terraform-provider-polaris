@@ -36,18 +36,6 @@ resource "polaris_azure_exocompute" "host" {
   }
 }
 
-# Customer managed Exocompute.
-resource "polaris_azure_exocompute" "host" {
-  cloud_account_id = data.polaris_azure_subscription.host.id
-  region           = "eastus2"
-}
-
-resource "polaris_azure_exocompute_cluster_attachment" "cluster" {
-  cluster_name  = "my-aks-cluster"
-  exocompute_id = polaris_azure_exocompute.host.id
-}
-
-
 data "polaris_azure_subscription" "application" {
   name = "application-subscription"
 }

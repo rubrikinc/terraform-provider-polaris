@@ -25,6 +25,11 @@ import (
 	"regexp"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	frameworkschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
@@ -47,6 +52,25 @@ func requireAzureDevOpsFeatureFlag(t *testing.T) {
 	const azureDevOps = core.FeatureFlagName("AZURE_DEVOPS_PROTECTION_ENABLED")
 	if !c.flag(ctx, azureDevOps) {
 		t.Skipf("feature flag %s is not enabled", azureDevOps)
+	}
+}
+
+func TestAzureDevOpsPermissionsRepositoryOnly(t *testing.T) {
+	var schemaResponse datasource.SchemaResponse
+	newAzureDevOpsPermissionsDataSource().Schema(t.Context(), datasource.SchemaRequest{}, &schemaResponse)
+	feature := schemaResponse.Schema.Attributes[keyFeature].(frameworkschema.StringAttribute)
+	for _, value := range []string{core.AzureDevOpsRepositoryProtection, core.AzureDevOpsDeveloperCollaborationProtection} {
+		t.Run(value, func(t *testing.T) {
+			var response validator.StringResponse
+			for _, v := range feature.Validators {
+				v.ValidateString(t.Context(), validator.StringRequest{
+					Path: path.Root(keyFeature), ConfigValue: types.StringValue(value),
+				}, &response)
+			}
+			if response.Diagnostics.HasError() != (value != core.AzureDevOpsRepositoryProtection) {
+				t.Errorf("unexpected validation result: %v", response.Diagnostics)
+			}
+		})
 	}
 }
 

@@ -9,13 +9,9 @@ page_title: "Upgrade Guide: v1.13.0"
 Review the [changelog](changelog.md) to understand what has changed and what might cause an issue when upgrading the
 provider.
 
-Starting with v1.7.0, each release is also published as the renamed `rubrikinc/rubrik` provider. The
-`rubrikinc/polaris` provider will continue to be released and supported for some time, so there is no need to switch
-right now. The `rubrikinc/polaris` provider will eventually be retired, however, and you will need to switch to the
-`rubrikinc/rubrik` provider before then. The migration paths will improve over time as more resources gain support for
-Terraform's `moved {}` block, making the switch progressively simpler. See the
-[latest upgrade guide for the rubrikinc/rubrik provider](https://registry.terraform.io/providers/rubrikinc/rubrik/latest/docs/guides)
-for the currently available migration paths.
+Use `rubrikinc/rubrik` for new configurations. The `rubrikinc/polaris` provider will eventually be retired, and
+not all new `rubrikinc/rubrik` features are backported. You do not have to switch providers to install Polaris v1.13.0.
+If you are ready to switch, see the [Rubrik v1.13.0 upgrade guide](https://registry.terraform.io/providers/rubrikinc/rubrik/1.13.0/docs/guides/upgrade_guide_v1.13.0) for the available migration paths.
 
 ~> **Note:** If you are upgrading across multiple minor versions, review the upgrade guide for each intermediate
 version as well. Each guide documents breaking changes and migration steps specific to that release.
@@ -43,12 +39,31 @@ After the provider has been updated, validate the correctness of the Terraform c
 ```shell
 % terraform plan
 ```
-If you get an error or an unwanted diff, see the _New Features_ section below for additional instructions. Otherwise,
-refresh the state to the v1.13.0 version:
+Review [Significant Changes](#significant-changes) and [New Features](#new-features) before applying. If no configuration changes are needed, refresh the state with:
 ```shell
 % terraform apply -refresh-only
 ```
 This will read the remote state of the resources and migrate the local Terraform state to the v1.13.0 version.
+
+## Significant Changes
+
+### Azure Exocompute cluster attachment manifest is sensitive
+
+The `manifest` field of `polaris_azure_exocompute_cluster_attachment` contains the connection token and is now marked
+sensitive. Mark outputs exposing it with `sensitive = true`. This hides the value from normal plan and apply output;
+it does not remove it from Terraform state or from output previously saved elsewhere.
+
+### Customer-managed Azure Exocompute is deprecated
+
+RSC no longer supports attaching your own AKS cluster as an Azure Exocompute host. Do not use
+`polaris_azure_exocompute_cluster_attachment` or configure a host with only `region` and a cloud account ID.
+Use one of the supported configurations described in the [polaris_azure_exocompute docs](../resources/azure_exocompute.md).
+Review the plan before applying: switching to a different configuration can replace the resource.
+
+### Removing GCP project credentials leaves the key in RSC unchanged
+
+Removing `credentials` from `polaris_gcp_project` no longer sends an empty key to RSC. It stops Terraform from
+updating that key; it does not remove it from RSC or switch the project to the default service account.
 
 ## New Features
 

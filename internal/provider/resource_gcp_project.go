@@ -360,8 +360,9 @@ func gcpUpdateProject(ctx context.Context, d *schema.ResourceData, m any) diag.D
 		return diag.FromErr(err)
 	}
 
-	if d.HasChange(keyCredentials) {
-		if err := gcp.Wrap(client).SetProjectServiceAccount(ctx, id, gcp.Key(d.Get(keyCredentials).(string))); err != nil {
+	// Omitting the key stops Terraform from managing it; it does not clear the key in RSC.
+	if credentials, ok := d.GetOk(keyCredentials); ok && d.HasChange(keyCredentials) {
+		if err := gcp.Wrap(client).SetProjectServiceAccount(ctx, id, gcp.Key(credentials.(string))); err != nil {
 			return diag.FromErr(err)
 		}
 	}

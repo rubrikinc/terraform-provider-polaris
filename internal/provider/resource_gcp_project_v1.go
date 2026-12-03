@@ -22,7 +22,6 @@ package provider
 
 import (
 	"context"
-	"errors"
 
 	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -87,8 +86,7 @@ func resourceGcpProjectV1() *schema.Resource {
 	}
 }
 
-// resourceAwsAccountStateUpgradeV1 introduces a cloud native protection
-// feature block.
+// resourceGcpProjectStateUpgradeV1 adds the Cloud Native Protection block if that feature is enabled.
 func resourceGcpProjectStateUpgradeV1(ctx context.Context, state map[string]interface{}, m interface{}) (map[string]interface{}, error) {
 	tflog.Trace(ctx, "resourceGcpProjectStateUpgradeV1")
 
@@ -107,16 +105,11 @@ func resourceGcpProjectStateUpgradeV1(ctx context.Context, state map[string]inte
 		return nil, err
 	}
 
-	// Add the new cloud native protection feature block.
-	cnpFeature, ok := account.Feature(core.FeatureExocompute)
-	if !ok {
-		return nil, errors.New("aws account missing cloud native protection")
-	}
-
-	state["cloud_native_protection"] = []interface{}{
-		map[string]interface{}{
-			"status": cnpFeature.Status,
-		},
+	state[keyCloudNativeProtection] = []interface{}{}
+	if cnpFeature, ok := account.Feature(core.FeatureCloudNativeProtection); ok {
+		state[keyCloudNativeProtection] = []interface{}{
+			map[string]interface{}{keyStatus: core.FormatStatus(cnpFeature.Status)},
+		}
 	}
 
 	return state, nil
