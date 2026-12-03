@@ -32,7 +32,8 @@ func TestAzureExocomputeClusterAttachmentTokenRefresh(t *testing.T) {
 	const configID = "3b137a42-7ccb-4ce6-b036-64efccd56c6b"
 	const clusterID = "fde2ea36-ebad-4a53-b5cc-180caf457a41"
 	const manifest = "test-manifest"
-	client := newFakeRSCClient(t, func(req fakeGraphQLRequest) string {
+	const tokenRefresh = 1
+	client := newStubRSCClient(t, func(req fakeGraphQLRequest) string {
 		if !strings.Contains(req.Query, "exocomputeClusterConnect(") ||
 			string(req.Variables["cloudType"]) != `"AZURE"` ||
 			string(req.Variables["clusterName"]) != `"rg/aks"` ||
@@ -45,16 +46,19 @@ func TestAzureExocomputeClusterAttachmentTokenRefresh(t *testing.T) {
 	data := schema.TestResourceDataRaw(t, resource.Schema, map[string]interface{}{
 		keyClusterName:  "rg/aks",
 		keyExocomputeID: configID,
-		keyTokenRefresh: 1,
+		keyTokenRefresh: tokenRefresh,
 	})
-	if !data.HasChange(keyTokenRefresh) {
-		t.Fatal("expected a change to the token refresh counter")
+	if old, next := data.GetChange(keyTokenRefresh); old != 0 || next != tokenRefresh {
+		t.Fatalf("expected token_refresh to change from 0 to %d, got %v to %v", tokenRefresh, old, next)
 	}
 	if diags := resource.UpdateContext(t.Context(), data, client); diags.HasError() {
 		t.Fatalf("token refresh reported an error: %v", diags)
 	}
 	if data.Id() != clusterID || data.Get(keyManifest) != manifest {
 		t.Fatal("token refresh did not save the returned cluster ID and manifest")
+	}
+	if got := data.Get(keyTokenRefresh); got != tokenRefresh {
+		t.Fatalf("token_refresh after update: got %v, want %d", got, tokenRefresh)
 	}
 	if !resource.Schema[keyManifest].Sensitive {
 		t.Fatal("manifest must be marked sensitive because it contains a connection token")

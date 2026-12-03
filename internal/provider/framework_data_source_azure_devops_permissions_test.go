@@ -59,7 +59,7 @@ func TestAzureDevOpsPermissionsRepositoryOnly(t *testing.T) {
 	var schemaResponse datasource.SchemaResponse
 	newAzureDevOpsPermissionsDataSource().Schema(t.Context(), datasource.SchemaRequest{}, &schemaResponse)
 	feature := schemaResponse.Schema.Attributes[keyFeature].(frameworkschema.StringAttribute)
-	for _, value := range []string{"AZURE_DEVOPS_REPOSITORY_PROTECTION", "AZURE_DEVOPS_DEVELOPER_COLLABORATION_PROTECTION"} {
+	for _, value := range []string{core.AzureDevOpsRepositoryProtection, core.AzureDevOpsDeveloperCollaborationProtection} {
 		t.Run(value, func(t *testing.T) {
 			var response validator.StringResponse
 			for _, v := range feature.Validators {
@@ -67,7 +67,7 @@ func TestAzureDevOpsPermissionsRepositoryOnly(t *testing.T) {
 					Path: path.Root(keyFeature), ConfigValue: types.StringValue(value),
 				}, &response)
 			}
-			if response.Diagnostics.HasError() != (value != "AZURE_DEVOPS_REPOSITORY_PROTECTION") {
+			if response.Diagnostics.HasError() != (value != core.AzureDevOpsRepositoryProtection) {
 				t.Errorf("unexpected validation result: %v", response.Diagnostics)
 			}
 		})

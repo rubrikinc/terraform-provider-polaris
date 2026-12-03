@@ -48,8 +48,8 @@ type fakeGraphQLRequest struct {
 	Variables map[string]json.RawMessage `json:"variables"`
 }
 
-// newFakeRSCClient directs all SDK calls to a local fake, with no RSC credentials.
-func newFakeRSCClient(t *testing.T, respond func(fakeGraphQLRequest) string) *client {
+// newStubRSCClient serves canned GraphQL responses locally, with no RSC credentials.
+func newStubRSCClient(t *testing.T, respond func(fakeGraphQLRequest) string) *client {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

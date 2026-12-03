@@ -107,9 +107,9 @@ func (d *azureDevOpsPermissionsDataSource) Schema(ctx context.Context, _ datasou
 				Required: true,
 				// Keep the same supported feature as the Polaris organization resource, even if the SDK adds others.
 				Description: fmt.Sprintf("RSC Azure DevOps feature to look up permissions for. %s.",
-					possibleValues([]string{core.FeatureAzureDevOpsRepositoryProtection.Name})),
+					possibleValues([]string{core.AzureDevOpsRepositoryProtection})),
 				Validators: []validator.String{
-					stringvalidator.OneOf(core.FeatureAzureDevOpsRepositoryProtection.Name),
+					stringvalidator.OneOf(core.AzureDevOpsRepositoryProtection),
 				},
 			},
 			keyPermissionGroups: schema.SetAttribute{

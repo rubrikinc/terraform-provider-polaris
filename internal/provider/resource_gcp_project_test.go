@@ -39,9 +39,9 @@ import (
 
 const gcpProjectTestID = "3b137a42-7ccb-4ce6-b036-64efccd56c6b"
 
-// newFakeGCPProjectClient provides the three lookups needed to read a GCP project.
+// newStubGCPProjectClient provides the three lookups needed to read a GCP project.
 // All mutations are unexpected, including any attempt to update the service account.
-func newFakeGCPProjectClient(t *testing.T, features ...[2]string) *client {
+func newStubGCPProjectClient(t *testing.T, features ...[2]string) *client {
 	t.Helper()
 	results := make([]string, 0, len(features))
 	for _, f := range features {
@@ -49,7 +49,7 @@ func newFakeGCPProjectClient(t *testing.T, features ...[2]string) *client {
 			`{"project":{"id":%q,"name":"read-back","projectID":"test-project","projectNumber":123},"featureDetail":{"feature":%q,"status":%q}}`,
 			gcpProjectTestID, f[0], f[1]))
 	}
-	return newFakeRSCClient(t, func(req fakeGraphQLRequest) string {
+	return newStubRSCClient(t, func(req fakeGraphQLRequest) string {
 		switch {
 		case strings.Contains(req.Query, "query SdkGolangAllGcpCloudAccountProjectsByFeature"):
 			return "[" + strings.Join(results, ",") + "]"
@@ -77,7 +77,7 @@ func TestGcpProjectStateUpgradeV1(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			client := newFakeGCPProjectClient(t, tt.features...)
+			client := newStubGCPProjectClient(t, tt.features...)
 			got, err := resourceGcpProjectStateUpgradeV1(t.Context(), map[string]interface{}{"id": gcpProjectTestID}, client)
 			if err != nil {
 				t.Fatal(err)
@@ -90,7 +90,7 @@ func TestGcpProjectStateUpgradeV1(t *testing.T) {
 }
 
 func TestGcpProjectRemoveCredentials(t *testing.T) {
-	client := newFakeGCPProjectClient(t, [2]string{"CLOUD_NATIVE_PROTECTION", "CONNECTED"})
+	client := newStubGCPProjectClient(t, [2]string{"CLOUD_NATIVE_PROTECTION", "CONNECTED"})
 	state := &terraform.InstanceState{
 		ID:         gcpProjectTestID,
 		Attributes: map[string]string{keyCredentials: "previous-key"},
