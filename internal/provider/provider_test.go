@@ -23,11 +23,16 @@ package provider
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
+	"testing"
 	"text/template"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris"
+	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris/graphql"
 )
 
 var sdkProvider *schema.Provider = Provider()
@@ -36,6 +41,42 @@ var providerFactories = map[string]func() (*schema.Provider, error){
 	"polaris": func() (*schema.Provider, error) {
 		return sdkProvider, nil
 	},
+}
+
+type fakeGraphQLRequest struct {
+	Query     string                     `json:"query"`
+	Variables map[string]json.RawMessage `json:"variables"`
+}
+
+// newFakeRSCClient directs all SDK calls to a local fake, with no RSC credentials.
+func newFakeRSCClient(t *testing.T, respond func(fakeGraphQLRequest) string) *client {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/api/session":
+			// Unsigned test fixture. The SDK only parses the expiry (year 2100).
+			fmt.Fprint(w, `{"access_token":"eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjQxMDI0NDQ4MDB9.eA"}`)
+		case "/api/graphql":
+			var req fakeGraphQLRequest
+			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+				t.Errorf("decode GraphQL request: %v", err)
+				http.Error(w, "invalid request", http.StatusBadRequest)
+				return
+			}
+			if result := respond(req); result != "" {
+				fmt.Fprintf(w, `{"data":{"result":%s}}`, result)
+				return
+			}
+			t.Errorf("unexpected GraphQL request: %s", req.Query)
+			http.Error(w, "unexpected request", http.StatusBadRequest)
+		default:
+			t.Errorf("unexpected API path: %s", r.URL.Path)
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+	return &client{polarisClient: &polaris.Client{GQL: graphql.NewTestClient(server)}}
 }
 
 // loadTestCredentials returns the content of the file pointed to by the

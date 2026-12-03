@@ -22,16 +22,98 @@ package provider
 
 import (
 	"context"
+	"fmt"
 	"os"
+	"reflect"
 	"regexp"
 	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris"
 	"github.com/rubrikinc/rubrik-polaris-sdk-for-go/pkg/polaris/graphql/core"
 )
+
+const gcpProjectTestID = "3b137a42-7ccb-4ce6-b036-64efccd56c6b"
+
+// newFakeGCPProjectClient provides the three lookups needed to read a GCP project.
+// All mutations are unexpected, including any attempt to update the service account.
+func newFakeGCPProjectClient(t *testing.T, features ...[2]string) *client {
+	t.Helper()
+	results := make([]string, 0, len(features))
+	for _, f := range features {
+		results = append(results, fmt.Sprintf(
+			`{"project":{"id":%q,"name":"read-back","projectID":"test-project","projectNumber":123},"featureDetail":{"feature":%q,"status":%q}}`,
+			gcpProjectTestID, f[0], f[1]))
+	}
+	return newFakeRSCClient(t, func(req fakeGraphQLRequest) string {
+		switch {
+		case strings.Contains(req.Query, "query SdkGolangAllGcpCloudAccountProjectsByFeature"):
+			return "[" + strings.Join(results, ",") + "]"
+		case strings.Contains(req.Query, "query SdkGolangAllLatestFeaturePermissionsForCloudAccounts"):
+			return "[]"
+		case strings.Contains(req.Query, "query SdkGolangGcpNativeProjects"):
+			return `{"edges":[{"node":{"nativeId":"test-project","organizationName":"example.org"}}]}`
+		default:
+			return ""
+		}
+	})
+}
+
+func TestGcpProjectStateUpgradeV1(t *testing.T) {
+	tests := []struct {
+		name     string
+		features [][2]string
+		want     []interface{}
+	}{
+		{"Cloud Native Protection only", [][2]string{{"CLOUD_NATIVE_PROTECTION", "CONNECTED"}},
+			[]interface{}{map[string]interface{}{keyStatus: "connected"}}},
+		{"Different Exocompute status", [][2]string{{"EXOCOMPUTE", "CONNECTING"}, {"CLOUD_NATIVE_PROTECTION", "MISSING_PERMISSIONS"}},
+			[]interface{}{map[string]interface{}{keyStatus: "missing-permissions"}}},
+		{"No Cloud Native Protection", [][2]string{{"EXOCOMPUTE", "CONNECTED"}}, []interface{}{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client := newFakeGCPProjectClient(t, tt.features...)
+			got, err := resourceGcpProjectStateUpgradeV1(t.Context(), map[string]interface{}{"id": gcpProjectTestID}, client)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got[keyCloudNativeProtection], tt.want) {
+				t.Errorf("Cloud Native Protection block: got %#v, want %#v", got[keyCloudNativeProtection], tt.want)
+			}
+		})
+	}
+}
+
+func TestGcpProjectRemoveCredentials(t *testing.T) {
+	client := newFakeGCPProjectClient(t, [2]string{"CLOUD_NATIVE_PROTECTION", "CONNECTED"})
+	state := &terraform.InstanceState{
+		ID:         gcpProjectTestID,
+		Attributes: map[string]string{keyCredentials: "previous-key"},
+	}
+	diff := &terraform.InstanceDiff{
+		Attributes: map[string]*terraform.ResourceAttrDiff{
+			keyCredentials: {Old: "previous-key", NewRemoved: true},
+		},
+	}
+	data, err := schema.InternalMap(resourceGcpProject().Schema).Data(state, diff)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := data.GetOk(keyCredentials); ok || !data.HasChange(keyCredentials) {
+		t.Fatal("expected a change removing credentials")
+	}
+	if diags := gcpUpdateProject(t.Context(), data, client); diags.HasError() {
+		t.Fatalf("update reported an error: %v", diags)
+	}
+	if got := data.Get(keyProjectName); got != "read-back" {
+		t.Fatalf("expected an RSC read-back, got project name %q", got)
+	}
+}
 
 const gcpProjectTmpl = `
 provider "polaris" {
