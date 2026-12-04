@@ -49,6 +49,13 @@ func TestAccRoleDataSource(t *testing.T) {
 						}
 					}
 					permission {
+						operation = "VIEW_DATA_CLASS_GLOBAL"
+						hierarchy {
+							snappable_type = "AllSubHierarchyType"
+							object_ids     = ["GlobalResource"]
+						}
+					}
+					permission {
 						operation = "VIEW_CLUSTER"
 						hierarchy {
 							snappable_type = "AllSubHierarchyType"
@@ -162,6 +169,13 @@ func TestAccRoleDataSource_FrameworkMigration(t *testing.T) {
 					}
 					permission {
 						operation = "EXPORT_DATA_CLASS_GLOBAL"
+						hierarchy {
+							snappable_type = "AllSubHierarchyType"
+							object_ids     = ["GlobalResource"]
+						}
+					}
+					permission {
+						operation = "VIEW_DATA_CLASS_GLOBAL"
 						hierarchy {
 							snappable_type = "AllSubHierarchyType"
 							object_ids     = ["GlobalResource"]

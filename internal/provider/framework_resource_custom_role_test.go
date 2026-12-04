@@ -52,6 +52,13 @@ func TestAccCustomRoleResource(t *testing.T) {
 							object_ids     = ["GlobalResource"]
 						}
 					}
+					permission {
+						operation = "VIEW_DATA_CLASS_GLOBAL"
+						hierarchy {
+							snappable_type = "AllSubHierarchyType"
+							object_ids     = ["GlobalResource"]
+						}
+					}
 				}
 			`,
 			ConfigStateChecks: []statecheck.StateCheck{
@@ -65,6 +72,14 @@ func TestAccCustomRoleResource(t *testing.T) {
 					knownvalue.SetExact([]knownvalue.Check{
 						knownvalue.ObjectExact(map[string]knownvalue.Check{
 							keyOperation: knownvalue.StringExact("EXPORT_DATA_CLASS_GLOBAL"),
+							keyHierarchy: knownvalue.SetExact([]knownvalue.Check{knownvalue.ObjectExact(map[string]knownvalue.Check{
+								keySnappableType: knownvalue.StringExact("AllSubHierarchyType"),
+								keyObjectIDs: knownvalue.SetExact([]knownvalue.Check{
+									knownvalue.StringExact("GlobalResource")}),
+							})}),
+						}),
+						knownvalue.ObjectExact(map[string]knownvalue.Check{
+							keyOperation: knownvalue.StringExact("VIEW_DATA_CLASS_GLOBAL"),
 							keyHierarchy: knownvalue.SetExact([]knownvalue.Check{knownvalue.ObjectExact(map[string]knownvalue.Check{
 								keySnappableType: knownvalue.StringExact("AllSubHierarchyType"),
 								keyObjectIDs: knownvalue.SetExact([]knownvalue.Check{
@@ -86,6 +101,13 @@ func TestAccCustomRoleResource(t *testing.T) {
 
 					permission {
 						operation = "EXPORT_DATA_CLASS_GLOBAL"
+						hierarchy {
+							snappable_type = "AllSubHierarchyType"
+							object_ids     = ["GlobalResource"]
+						}
+					}
+					permission {
+						operation = "VIEW_DATA_CLASS_GLOBAL"
 						hierarchy {
 							snappable_type = "AllSubHierarchyType"
 							object_ids     = ["GlobalResource"]
@@ -118,6 +140,14 @@ func TestAccCustomRoleResource(t *testing.T) {
 					knownvalue.SetExact([]knownvalue.Check{
 						knownvalue.ObjectExact(map[string]knownvalue.Check{
 							keyOperation: knownvalue.StringExact("EXPORT_DATA_CLASS_GLOBAL"),
+							keyHierarchy: knownvalue.SetExact([]knownvalue.Check{knownvalue.ObjectExact(map[string]knownvalue.Check{
+								keySnappableType: knownvalue.StringExact("AllSubHierarchyType"),
+								keyObjectIDs: knownvalue.SetExact([]knownvalue.Check{
+									knownvalue.StringExact("GlobalResource")}),
+							})}),
+						}),
+						knownvalue.ObjectExact(map[string]knownvalue.Check{
+							keyOperation: knownvalue.StringExact("VIEW_DATA_CLASS_GLOBAL"),
 							keyHierarchy: knownvalue.SetExact([]knownvalue.Check{knownvalue.ObjectExact(map[string]knownvalue.Check{
 								keySnappableType: knownvalue.StringExact("AllSubHierarchyType"),
 								keyObjectIDs: knownvalue.SetExact([]knownvalue.Check{
@@ -233,6 +263,13 @@ func TestAccCustomRoleResource_FrameworkMigration(t *testing.T) {
 
 			permission {
 				operation = "EXPORT_DATA_CLASS_GLOBAL"
+				hierarchy {
+					snappable_type = "AllSubHierarchyType"
+					object_ids     = ["GlobalResource"]
+				}
+			}
+			permission {
+				operation = "VIEW_DATA_CLASS_GLOBAL"
 				hierarchy {
 					snappable_type = "AllSubHierarchyType"
 					object_ids     = ["GlobalResource"]
