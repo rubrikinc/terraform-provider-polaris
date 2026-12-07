@@ -589,7 +589,7 @@ func toCloudComputeSettings(target gqlarchival.AWSTarget) []any {
 // fromComputeProxySettings extracts the compute proxy settings data from the
 // resource configuration.
 func fromComputeProxySettings(d *schema.ResourceData) *gqlarchival.AWSTargetProxySettings {
-	data, ok := d.GetOk(keyArchivalProxySettings)
+	data, ok := d.GetOk(keyComputeProxySettings)
 	if !ok {
 		return nil
 	}
@@ -624,7 +624,7 @@ func toComputeProxySettings(target gqlarchival.AWSTarget) []any {
 // fromEndpointSettings extracts the endpoint settings data from the resource
 // configuration.
 func fromEndpointSettings(d *schema.ResourceData) (string, string) {
-	data, ok := d.GetOk(keyImmutabilitySettings)
+	data, ok := d.GetOk(keyEndpointSettings)
 	if !ok {
 		return "", ""
 	}
