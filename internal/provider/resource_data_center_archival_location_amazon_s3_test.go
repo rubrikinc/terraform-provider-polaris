@@ -96,3 +96,75 @@ func TestFromCloudComputeSettingsUnset(t *testing.T) {
 		t.Errorf("expected nil cloud compute settings, got %+v", settings)
 	}
 }
+
+func TestFromComputeProxySettings(t *testing.T) {
+	res := resourceDataCenterArchivalLocationAmazonS3()
+	archivalProxy := []any{map[string]any{
+		keyProxyServer: "archival-proxy.example.test",
+		keyProtocol:    "HTTPS",
+		keyPortNumber:  8080,
+	}}
+	computeProxy := []any{map[string]any{
+		keyProxyServer: "compute-proxy.example.test",
+		keyProtocol:    "SOCKS5",
+		keyPortNumber:  1080,
+	}}
+
+	t.Run("BothProxiesConfigured", func(t *testing.T) {
+		d := schema.TestResourceDataRaw(t, res.Schema, map[string]any{
+			keyArchivalProxySettings: archivalProxy,
+			keyComputeProxySettings:  computeProxy,
+		})
+		settings := fromComputeProxySettings(d)
+		if settings == nil {
+			t.Fatal("expected compute proxy settings")
+		}
+		if got, want := settings.ProxyServer, "compute-proxy.example.test"; got != want {
+			t.Errorf("compute proxy server = %q, want %q", got, want)
+		}
+		if got, want := settings.Protocol, "SOCKS5"; got != want {
+			t.Errorf("compute proxy protocol = %q, want %q", got, want)
+		}
+		if got, want := settings.PortNumber, 1080; got != want {
+			t.Errorf("compute proxy port = %d, want %d", got, want)
+		}
+	})
+
+	t.Run("ArchivalProxyOnly", func(t *testing.T) {
+		d := schema.TestResourceDataRaw(t, res.Schema, map[string]any{
+			keyArchivalProxySettings: archivalProxy,
+		})
+		if fromComputeProxySettings(d) != nil {
+			t.Error("expected no compute proxy when only the archival proxy is configured")
+		}
+	})
+}
+
+func TestFromEndpointSettings(t *testing.T) {
+	res := resourceDataCenterArchivalLocationAmazonS3()
+
+	t.Run("EndpointsConfigured", func(t *testing.T) {
+		const s3Endpoint = "s3.example.test"
+		const kmsEndpoint = "kms.example.test"
+		d := schema.TestResourceDataRaw(t, res.Schema, map[string]any{
+			keyEndpointSettings: []any{map[string]any{
+				keyS3Endpoint:  s3Endpoint,
+				keyKMSEndpoint: kmsEndpoint,
+			}},
+		})
+		s3, kms := fromEndpointSettings(d)
+		if s3 != s3Endpoint || kms != kmsEndpoint {
+			t.Errorf("endpoints = (%q, %q), want (%q, %q)", s3, kms, s3Endpoint, kmsEndpoint)
+		}
+	})
+
+	t.Run("ImmutabilityOnly", func(t *testing.T) {
+		d := schema.TestResourceDataRaw(t, res.Schema, map[string]any{
+			keyImmutabilitySettings: []any{map[string]any{keyLockPeriod: 30}},
+		})
+		s3, kms := fromEndpointSettings(d)
+		if s3 != "" || kms != "" {
+			t.Errorf("endpoints = (%q, %q), want both unset", s3, kms)
+		}
+	})
+}
